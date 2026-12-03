@@ -1,0 +1,52 @@
+name: Export D&G GTFS Feed (Test ZIP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_horizon_days:
+        description: 'Calendar horizon in days ahead (default 365)'
+        type: string
+        default: '365'
+      include_unserved_stops:
+        description: 'Include active NaPTAN 680* stops that have no scheduled trips'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  export-gtfs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Generate validated Dumfries & Galloway GTFS ZIP
+        env:
+          TNDS_FTP_USER: ${{ secrets.TNDS_FTP_USER }}
+          TNDS_FTP_PASS: ${{ secrets.TNDS_FTP_PASS }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.include_unserved_stops }}" = "true" ]; then
+            EXTRA_ARGS="--include-unserved-stops"
+          fi
+          python3 scripts/export_gtfs.py \
+            --output dg-gtfs.zip \
+            --max-horizon-days "${{ inputs.max_horizon_days }}" \
+            $EXTRA_ARGS
+
+      - name: Upload GTFS ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dg-gtfs
+          path: dg-gtfs.zip
+          retention-days: 14

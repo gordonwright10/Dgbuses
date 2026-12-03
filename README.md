@@ -49,3 +49,24 @@ python3 scripts/ingest.py --local-naptan stops.csv --local-tnds S.zip
 1. Ensure repository secrets `TNDS_FTP_USER` and `TNDS_FTP_PASS` are configured under **Settings → Secrets and variables → Actions**.
 2. Under **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
 3. Push to `main` or manually trigger **Nightly Data Sync & Deploy to GitHub Pages** under the **Actions** tab.
+
+## Exporting a GTFS ZIP (e.g. for LocalGov Drupal `localgov_bus_data`)
+
+[`scripts/export_gtfs.py`](scripts/export_gtfs.py) is a self-contained, zero-dependency Python 3 script that transforms DfT NaPTAN (`ATCO 680` + served cross-border stops) and Traveline TNDS `S.zip` into a validated GTFS `.zip` (`agency.txt`, `stops.txt`, `routes.txt`, `calendar.txt`, `calendar_dates.txt`, `trips.txt`, `stop_times.txt`, `feed_info.txt`, and `shapes.txt` when present in TXC).
+
+Run locally against live feeds:
+
+```bash
+export TNDS_FTP_USER="your-tnds-username"
+export TNDS_FTP_PASS="your-tnds-password"
+python3 scripts/export_gtfs.py --output dg-gtfs.zip
+```
+
+Or against local downloaded files:
+
+```bash
+python3 scripts/export_gtfs.py --local-naptan stops.csv --local-tnds S.zip --output dg-gtfs.zip
+```
+
+You can also generate a live `dg-gtfs.zip` directly in GitHub without running anything locally: go to **Actions → Export D&G GTFS Feed (Test ZIP) → Run workflow** and download the `dg-gtfs` artifact.
+
